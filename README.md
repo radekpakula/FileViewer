@@ -142,3 +142,8 @@ FileViewer
             ├── SearchBarFields
             └── SearchResultGrid
 ```
+
+
+## Building from source
+
+Java 21 is required. Run `mvn clean install` from the repository root to build the UI-independent `file-viewer-core` and the Vaadin `file-viewer` addon. Run `mvn -pl file-viewer-core test` for engine tests, or `mvn clean install -Pdirectory` for the Vaadin Directory ZIP in `file-viewer/target`. The existing addon coordinates are unchanged; Maven consumers also need the matching core artifact.

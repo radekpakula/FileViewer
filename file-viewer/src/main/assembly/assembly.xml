@@ -14,7 +14,7 @@
 
     <fileSets>
         <fileSet>
-            <directory>..</directory>
+            <directory>${project.basedir}/..</directory>
             <includes>
                 <include>LICENSE</include>
                 <include>README.md</include>
@@ -27,6 +27,11 @@
                 <include>*.jar</include>
                 <include>*.pdf</include>
             </includes>
+        </fileSet>
+        <fileSet>
+            <directory>${project.basedir}/../file-viewer-core/target</directory>
+            <outputDirectory></outputDirectory>
+            <includes><include>file-viewer-core-${project.version}.jar</include></includes>
         </fileSet>
     </fileSets>
 
