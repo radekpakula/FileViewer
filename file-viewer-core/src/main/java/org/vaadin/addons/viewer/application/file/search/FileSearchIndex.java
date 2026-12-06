@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+/** Maintains search progress and a stable snapshot of result offsets for readers. */
 public class FileSearchIndex {
     public static final int RESULT_PER_PAGE = 20;
     private final Path path;
@@ -39,6 +40,17 @@ public class FileSearchIndex {
     public int getMatchCount() { return lineCursor.size(); }
     public Path getPath() { return path; }
     public FileSearchResultLine getCursor(int i) { return lineCursor.get(i); }
+    /** Copies only the requested page while holding the result-list lock. */
+    public List<FileSearchResultLine> getResults(int from, int to) {
+        if (from < 0 || to < from) {
+            throw new IllegalArgumentException("Invalid result range");
+        }
+        synchronized (lineCursor) {
+            int end = Math.min(to, lineCursor.size());
+            return from >= end ? List.of() : List.copyOf(lineCursor.subList(from, end));
+        }
+    }
+
     public long getProcessingTime() { return processingTime; }
     void setProcessingTime(long processingTime) { this.processingTime = processingTime; }
 
@@ -96,6 +108,8 @@ public class FileSearchIndex {
         interrupt = false;
         updateFileSize();
     }
+
+    void setFileSize(long size) { fileSize = size; }
 
     void updateFileSize() {
         fileSize = getPath().toFile().length();

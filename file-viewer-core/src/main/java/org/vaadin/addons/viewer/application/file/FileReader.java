@@ -17,6 +17,7 @@ import org.vaadin.addons.viewer.application.file.search.FileSearchIndex;
 import org.vaadin.addons.viewer.application.file.search.FileSearchResultLine;
 import org.vaadin.addons.viewer.application.file.search.LineSearchEntry;
 
+/** Reads indexed pages and search results without loading entire files. */
 public final class FileReader {
     private static final Logger LOG = LoggerFactory.getLogger(FileReader.class);
     private FileReader() {}
@@ -61,12 +62,17 @@ public final class FileReader {
             throw new IllegalArgumentException("from must not be negative");
         }
         List<LineSearchEntry> lines = new ArrayList<>();
-        to = Math.min(to, fileIndex.getMatchCount());
+        List<FileSearchResultLine> results = fileIndex.getResults(from, to);
+        if (results.isEmpty()) {
+            return lines;
+        }
         try (RandomAccessFile raf = new RandomAccessFile(fileIndex.getPath().toFile(), "r")) {
-            for (int i = from; i < to; i++) {
-                FileSearchResultLine index = fileIndex.getCursor(i);
-                raf.seek(index.getPosition());
-                String line = new EncodedLineReader(raf, fileIndex.getCharset()).readLine();
+            EncodedLineReader reader = new EncodedLineReader(raf, fileIndex.getCharset());
+            for (FileSearchResultLine index : results) {
+                if (reader.getPosition() != index.getPosition()) {
+                    reader.seek(index.getPosition());
+                }
+                String line = reader.readLine();
                 lines.add(LineSearchEntry.of(line, index.getLine()));
             }
         } catch (IOException e) {
