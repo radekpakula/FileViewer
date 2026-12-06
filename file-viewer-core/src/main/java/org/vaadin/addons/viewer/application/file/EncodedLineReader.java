@@ -7,7 +7,13 @@ import java.nio.charset.Charset;
 import java.util.Arrays;
 import java.util.Objects;
 
+/** Decodes byte-delimited lines while retaining logical file offsets. */
 public final class EncodedLineReader {
+    private static final int BUFFER_SIZE = 64 * 1024;
+    private final byte[] buffer = new byte[BUFFER_SIZE];
+    private int cursor;
+    private int available;
+    private long position = -1;
     private final RandomAccessFile file;
     private final Charset charset;
 
@@ -24,27 +30,43 @@ public final class EncodedLineReader {
         }
     }
 
+    public long getPosition() throws IOException {
+        return position < 0 ? file.getFilePointer() : position;
+    }
+
+    private int readByte() throws IOException {
+        if (cursor >= available) {
+            available = file.read(buffer);
+            cursor = 0;
+            if (available < 0) {
+                return -1;
+            }
+        }
+        position++;
+        return buffer[cursor++] & 0xff;
+    }
+
     public String readLine() throws IOException {
+        if (position < 0) {
+            position = file.getFilePointer();
+        }
         ByteArrayOutputStream line = new ByteArrayOutputStream();
         int value;
-        while ((value = file.read()) != -1) {
+        while ((value = readByte()) != -1) {
             if (value == '\n') {
                 return decodeLine(line);
             }
             if (value == '\r') {
-                long afterCarriageReturn = file.getFilePointer();
-                int next = file.read();
+                int next = readByte();
                 if (next != '\n' && next != -1) {
-                    file.seek(afterCarriageReturn);
+                    cursor--;
+                    position--;
                 }
                 return decodeLine(line);
             }
             line.write(value);
         }
-        if (line.size() == 0) {
-            return null;
-        }
-        return new String(line.toByteArray(), charset);
+        return line.size() == 0 ? null : decodeLine(line);
     }
 
     private String decodeLine(ByteArrayOutputStream line) {

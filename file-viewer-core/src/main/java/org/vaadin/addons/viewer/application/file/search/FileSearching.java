@@ -77,7 +77,7 @@ public final class FileSearching {
             EncodedLineReader reader = new EncodedLineReader(raf, searchIndex.getCharset());
             String line;
             while (true) {
-                long linePosition = raf.getFilePointer();
+                long linePosition = reader.getPosition();
                 line = reader.readLine();
                 if (line == null) {
                     break;
@@ -86,7 +86,7 @@ public final class FileSearching {
                     searchIndex.addPointer(FileSearchResultLine.of(searchIndex.getLineCounter() + 1, linePosition));
                 }
                 searchIndex.increaseLineCounter();
-                searchIndex.setProcessingPosition(raf.getFilePointer());
+                searchIndex.setProcessingPosition(reader.getPosition());
                 if (searchIndex.isInterrupt()) {
                     searchIndex.setProcessingTime(System.currentTimeMillis() - start);
                     return searchIndex;

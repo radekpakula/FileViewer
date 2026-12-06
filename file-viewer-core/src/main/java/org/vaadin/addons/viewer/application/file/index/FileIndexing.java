@@ -7,7 +7,9 @@ import org.vaadin.addons.viewer.application.exception.ViewerException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 
+/** Builds a sparse byte-offset index using bounded, buffered reads. */
 public final class FileIndexing {
+    private static final int BUFFER_SIZE = 64 * 1024;
     private static final Logger LOG = LoggerFactory.getLogger(FileIndexing.class);
 
     private FileIndexing() {}
@@ -22,28 +24,33 @@ public final class FileIndexing {
                 throw new ViewerException("File was truncated; create a new index before indexing it again");
             }
             raf.seek(position);
+            byte[] buffer = new byte[BUFFER_SIZE];
+            boolean pendingCr = false;
             while (position < to) {
-                int value = raf.read();
-                if (value == -1) {
+                int count = raf.read(buffer, 0, (int) Math.min(buffer.length, to - position));
+                if (count < 0) {
                     break;
                 }
-                if (value == '\r') {
-                    long carriageReturnPosition = position;
-                    int next = raf.read();
-                    if (next == '\n') {
-                        position++;
-                        fileIndex.newLineAtPosition(position);
-                    } else if (next == -1) {
-                        position = carriageReturnPosition;
-                        break;
-                    } else {
-                        fileIndex.newLineAtPosition(carriageReturnPosition);
-                        raf.seek(position + 1);
+                for (int i = 0; i < count; i++, position++) {
+                    int value = buffer[i] & 0xff;
+                    if (pendingCr) {
+                        pendingCr = false;
+                        if (value == '\n') {
+                            fileIndex.newLineAtPosition(position);
+                            continue;
+                        }
+                        fileIndex.newLineAtPosition(position - 1);
                     }
-                } else if (value == '\n') {
-                    fileIndex.newLineAtPosition(position);
+                    if (value == '\r') {
+                        pendingCr = true;
+                    } else if (value == '\n') {
+                        fileIndex.newLineAtPosition(position);
+                    }
                 }
-                position++;
+            }
+            // Defer a trailing CR so an appended LF cannot create a duplicate line.
+            if (pendingCr) {
+                position--;
             }
         } catch (IOException e) {
             throw new ViewerException(e);

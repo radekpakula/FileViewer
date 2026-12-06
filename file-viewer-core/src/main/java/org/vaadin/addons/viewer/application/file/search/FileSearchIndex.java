@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import org.vaadin.addons.viewer.application.file.EncodedLineReader;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -12,13 +13,13 @@ public class FileSearchIndex {
     public static final int RESULT_PER_PAGE = 20;
     private final Path path;
     private final Charset charset;
-    private final List<FileSearchResultLine> lineCursor = new ArrayList<>();
-    private boolean searchDone;
-    private long processingTime;
-    private long processingPosition;
-    private long fileSize;
-    private boolean interrupt;
-    private int lineCounter;
+    private final List<FileSearchResultLine> lineCursor = Collections.synchronizedList(new ArrayList<>());
+    private volatile boolean searchDone;
+    private volatile long processingTime;
+    private volatile long processingPosition;
+    private volatile long fileSize;
+    private volatile boolean interrupt;
+    private volatile int lineCounter;
     private String searchedText;
     private boolean searchedIgnoreCase;
     private boolean searchedRegex;
