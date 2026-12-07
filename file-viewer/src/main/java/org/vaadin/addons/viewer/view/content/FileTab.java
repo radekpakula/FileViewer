@@ -16,6 +16,7 @@ public class FileTab extends Div {
     private final FileInfo fileInfo;
     private final Div loader;
     private boolean initialized = false;
+    private boolean closed;
     private FileContentGrid fileViewGrid;
     private FileSearchLayout searchView;
 
@@ -32,7 +33,7 @@ public class FileTab extends Div {
     }
 
     public void showGrid() {
-        if (initialized) {
+        if (initialized || closed) {
             return;
         }
         initialized = true;
@@ -43,8 +44,11 @@ public class FileTab extends Div {
                         system.getUi().access(() -> loader.add(new Text(error.getMessage())));
                         return;
                     }
-                    FileContentGrid grid = new FileContentGrid(system, fileMap);
-                    system.getUi().access(() -> initFileView(grid));
+                    system.getUi().access(() -> {
+                        if (!closed) {
+                            initFileView(new FileContentGrid(system, fileMap));
+                        }
+                    });
                 });
     }
 
@@ -65,6 +69,7 @@ public class FileTab extends Div {
     }
 
     public void onCloseEvent() {
+        closed = true;
         if (searchView != null) {
             searchView.stopSearchEvent();
         }

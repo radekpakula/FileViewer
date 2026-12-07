@@ -16,6 +16,7 @@ import org.vaadin.addons.viewer.view.content.FileTabSheet;
 import org.vaadin.addons.viewer.view.menu.ViewerMenuBar;
 
 import com.vaadin.flow.component.dependency.StyleSheet;
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.dom.ElementDetachEvent;
 import com.vaadin.flow.dom.ElementDetachListener;
@@ -63,11 +64,20 @@ public class FileViewer extends VerticalLayout implements ElementDetachListener 
                 Objects.requireNonNull(viewerSettings, "viewerSettings"));
         this.fileTabSheet = new FileTabSheet(system);
         this.system.setFilePolling(new FilePolling(system, fileTabSheet));
-        this.system.enablePolling(fileViewerConfig.pollingEnabled(), fileViewerConfig.pollingInterval());
+        this.system.configurePolling(fileViewerConfig.pollingEnabled(), fileViewerConfig.pollingInterval());
         this.menuBar = new ViewerMenuBar(system, fileTabSheet, fileViewerConfig);
         add(menuBar);
         add(fileTabSheet);
         this.fileTabSheet.initializeVisibleTab();
+        addDetachListener(event -> onCloseEvent());
+    }
+
+    @Override
+    protected void onAttach(AttachEvent event) {
+        super.onAttach(event);
+        system.bindUi(event.getUI());
+        FileViewerConfig config = system.getConfig();
+        system.enablePolling(config.pollingEnabled(), config.pollingInterval());
     }
 
     /**

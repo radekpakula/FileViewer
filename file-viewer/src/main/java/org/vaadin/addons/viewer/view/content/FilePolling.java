@@ -21,14 +21,15 @@ public class FilePolling {
 
     private final FileTabSheet fileTabSheet;
     private ScheduledExecutorService executorService;
-    private final UI ui;
+    private final FileViewerSystem system;
 
     public FilePolling(FileViewerSystem system, FileTabSheet fileTabSheet) {
         this.fileTabSheet = fileTabSheet;
-        this.ui = system.getUi();
+        this.system = system;
     }
 
     private void checkOpenedFile() {
+        UI ui = system.getUi();
         if (ui == null || !ui.isAttached()) {
             interrupt();
             LOG.debug("Interrupt file polling because of detached UI");
@@ -57,17 +58,18 @@ public class FilePolling {
         });
     }
 
-    public void interrupt() {
+    public synchronized void interrupt() {
         if (executorService != null) {
-            executorService.shutdown();
+            executorService.shutdownNow();
             executorService = null;
         }
     }
 
-    public void schedule(Integer pollingTime) {
+    public synchronized void schedule(Integer pollingTime) {
         if (pollingTime == null || pollingTime < 1) {
             throw new IllegalArgumentException("Polling interval must be at least one second");
         }
+        interrupt();
         executorService = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "file-viewer-polling");
             thread.setDaemon(true);

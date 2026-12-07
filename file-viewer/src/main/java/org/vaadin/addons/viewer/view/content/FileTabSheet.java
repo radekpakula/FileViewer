@@ -19,6 +19,7 @@ import org.vaadin.addons.viewer.system.FileViewerSystem;
 import org.vaadin.addons.viewer.event.FileCloseAllEvent;
 import org.vaadin.addons.viewer.event.FileCloseEvent;
 
+/** Owns open file tabs and releases their resources when closed. */
 public class FileTabSheet extends TabSheet {
 
     private final FileViewerSystem system;
@@ -36,7 +37,7 @@ public class FileTabSheet extends TabSheet {
         Button closeAllButton = new Button("Close all", e ->
                 new FileCloseAllEvent(this).fireEvent(null));
         closeAllButton.addThemeVariants(ButtonVariant.LUMO_ICON);
-        closeAllButton.getElement().setAttribute("aria-label", "Add tab");
+        closeAllButton.getElement().setAttribute("aria-label", "Close all tabs");
         setSuffixComponent(closeAllButton);
 
         addSelectedChangeListener(e -> removeInformationIconForCurrentlyDisplayed(e.getSelectedTab()));
@@ -60,24 +61,26 @@ public class FileTabSheet extends TabSheet {
         setSelectedTab(tab);
 
         final Button close = new Button(VaadinIcon.CLOSE.create(), e ->
-                new FileCloseEvent(this).fireEvent(getSelectedTab())
+                new FileCloseEvent(this).fireEvent(tab)
         );
         close.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY);
         tab.add(close);
     }
 
-    //If panel will be closed without removing elem, vaadin will throw exception
     public void detachAll() {
-        tabMap.values().forEach(FileTab::onCloseEvent);
+        getTabs().forEach(this::closeTab);
     }
 
     public void closeTab(Tab tab) {
-        remove(tab);
-        tabMap.remove(tab);
+        FileTab content = tabMap.remove(tab);
+        if (content != null) {
+            remove(tab);
+            content.onCloseEvent();
+        }
     }
 
     public Set<Tab> getTabs() {
-        return tabMap.keySet();
+        return Set.copyOf(tabMap.keySet());
     }
 
     public FileTab getByTab(Tab tab) {
@@ -113,7 +116,9 @@ public class FileTabSheet extends TabSheet {
                         tab.getChildren().filter(e -> e instanceof Icon).findAny();
                 image.ifPresent(tab::remove);
                 FileTab content = getByTab(tab);
-                content.fileWasChangedEvent();
+                if (content != null) {
+                    content.fileWasChangedEvent();
+                }
             });
         }
     }

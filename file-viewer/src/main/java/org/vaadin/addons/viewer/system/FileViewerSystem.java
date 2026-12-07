@@ -6,7 +6,7 @@ import org.vaadin.addons.viewer.view.content.FilePolling;
 
 public class FileViewerSystem {
 
-    private UI ui;
+    private volatile UI ui;
     private final FileViewerConfig config;
     private FilePolling filePolling;
     private boolean followChanges = true;
@@ -25,10 +25,16 @@ public class FileViewerSystem {
     }
 
     public UI getUi() {
-        if(UI.getCurrent()!=null){
-            this.ui = UI.getCurrent();
-        }
         return ui;
+    }
+
+    public void bindUi(UI ui) {
+        this.ui = ui;
+    }
+
+    public void configurePolling(Boolean enabled, Integer interval) {
+        this.pollingEnabled = enabled;
+        this.pollingInterval = interval;
     }
 
     public boolean isFollowChanges() {
@@ -50,7 +56,7 @@ public class FileViewerSystem {
     public void enablePolling(Boolean enable, Integer pollingInterval) {
         this.pollingEnabled = enable;
         this.pollingInterval = pollingInterval;
-        if (enable) {
+        if (enable && ui != null) {
             filePolling.schedule(pollingInterval);
         } else {
             filePolling.interrupt();
